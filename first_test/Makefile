@@ -12,9 +12,14 @@
 # make -j$(nproc)
 # DESTDIR=$HOME/FPGA-Tools make install
 
-TARGET ?= 
-TOP ?= top
+TARGET      ?= 
+TOP         ?= top
+TEST        ?= 
 CONSTRAINTS ?= constraints.cst
+SRC         ?= ./src
+NET         ?= ./netlists
+TBS         ?= ./tb
+BUILD       ?= ./build
 
 DEVICE       ?= GW5A-LV25MG121NES
 FAMILY       ?= GW5A
@@ -23,9 +28,10 @@ FAMILY_LOWER := $(shell echo $(FAMILY) | tr A-Z a-z)
 FPGA_TOOLS   ?= $(HOME)/FPGA-Tools
 
 SYNTH   := yosys
+SIM     := verilator
 PNR     := nextpnr-himbaechel
 PACKER  := gowin_pack
-VERILOG := $(shell find . -type f -name "*.v" -and -not -name "*.netlist.v")
+VERILOG := $(shell find ./src -type f -name "*.v")
 
 export PATH := $(FPGA_TOOLS)/sysroot/usr/local/bin:$(PATH)
 
@@ -34,27 +40,46 @@ ifeq ($(TARGET),)
 	exit 1
 endif
 
-.phony: all
-all:
-	$(SYNTH) -p "read_verilog $(VERILOG); \
-		     synth_gowin -family $(FAMILY_LOWER) -top $(TOP) -json $(TARGET).json; \
-                     write_verilog -noattr $(TARGET).netlist.v"
+ifneq ($(TEST),)
+	$(MAKE) TEST=$(TEST) testbench
+endif
 
-	$(PNR) --json   $(TARGET).json	 		\
-	       --write  $(TARGET).pnr.json 		\
+.phony: all
+all: dirs
+	$(SYNTH) -p "read_verilog $(VERILOG); \
+		     synth_gowin -family $(FAMILY_LOWER) -top $(TOP) -json $(BUILD)/$(TARGET).json; \
+                     write_verilog -noattr $(NET)/$(TARGET).netlist.v"
+
+	$(PNR) --json   $(BUILD)/$(TARGET).json	 		\
+	       --write  $(BUILD)/$(TARGET).pnr.json 		\
                --device $(DEVICE) 			\
                --vopt family=$(FAMILY)-$(VERSION) 	\
 	       --vopt cst=$(CONSTRAINTS)
 
 	$(PACKER) -d $(FAMILY)-$(VERSION) 	\
-		  -o $(TARGET).fs 		\
-		  $(TARGET).pnr.json
+		  -o $(BUILD)/$(TARGET).fs 		\
+		  $(BUILD)/$(TARGET).pnr.json
 
 .phony: lint
 lint:
-	verilator --lint-only -Wall --top-module $(TOP) $(VERILOG)
+	$(SIM) --lint-only -Wall --top-module $(TOP) $(VERILOG)
 
 .phony: testbench
 testbench:
-	verilator --binary -j 0 --trace $(VERILOG) --top $(TARGET)_tb
+	$(SIM) --binary -j 0 --trace $(VERILOG) --top $(TARGET)_tb
 	./obj_dir/V$(TARGET)_tb
+
+.phony: dirs
+dirs: $(SRC) $(NET) $(TBS) $(BUILD)
+
+$(SRC):
+	mkdir -p $(SRC)
+
+$(NET):
+	mkdir -p $(NET)
+
+$(TBS):
+	mkdir -p $(TBS)
+
+$(BUILD):
+	mkdir -p $(BUILD)
