@@ -1,3 +1,4 @@
+`timescale 1ns / 1ps
 // From: https://github.com/Lichee-Pi/Tang_FPGA_Examples/blob/master/0.LED/src/led.v
 module top
 	(
@@ -42,5 +43,5 @@ module top
 		end
 	end
 	
-	assign RGB_LED = rledout;
+	assign LED = rledout;
 endmodule

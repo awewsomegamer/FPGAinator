@@ -2,7 +2,7 @@ TARGET ?=
 TOP ?= top
 CONSTRAINTS ?= constraints.cst
 
-VERILOG := $(shell find . -type f -name "*.v")
+VERILOG := $(shell find . -type f -name "*.v" -and -not -name "*.netlist.v")
 
 DEVICE ?= GW5A-LV25MG121NES
 FAMILY ?= GW5A
@@ -24,7 +24,8 @@ endif
 .phony: all
 all:
 	$(SYNTH) -p "read_verilog $(VERILOG); \
-		     synth_gowin -family $(FAMILY_LOWER) -top $(TOP) -json $(TARGET).json"
+		     synth_gowin -family $(FAMILY_LOWER) -top $(TOP) -json $(TARGET).json; \
+                     write_verilog -noattr $(TARGET).netlist.v"
 
 	$(PNR) --json $(TARGET).json	 		\
 	       --write $(TARGET).pnr.json 		\
@@ -35,3 +36,12 @@ all:
 	$(PACKER) -d $(FAMILY)-$(VERSION) 	\
 		  -o $(TARGET).fs 		\
 		  $(TARGET).pnr.json
+
+.phony: lint
+lint:
+	verilator --lint-only -Wall --top-module $(TOP) $(VERILOG)
+
+.phony: testbench
+testbench:
+	verilator --binary -j 0 --trace $(VERILOG) --top $(TARGET)_tb
+	./obj_dir/V$(TARGET)_tb
