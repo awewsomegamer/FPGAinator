@@ -1,5 +1,5 @@
 // From: https://github.com/Lichee-Pi/Tang_FPGA_Examples/blob/master/0.LED/src/led.v
-module led
+module top
 	(
 		input wire CLK_IN,
 		input wire RST_N,

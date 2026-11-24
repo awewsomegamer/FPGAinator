@@ -1,0 +1,37 @@
+TARGET ?= 
+TOP ?= top
+CONSTRAINTS ?= constraints.cst
+
+VERILOG := $(shell find . -type f -name "*.v")
+
+DEVICE ?= GW5A-LV25MG121NES
+FAMILY ?= GW5A
+VERSION ?= 25A
+FAMILY_LOWER := $(shell echo $(FAMILY) | tr A-Z a-z)
+
+SYNTH := yosys
+PNR := nextpnr-himbaechel
+PACKER := gowin_pack
+
+FPGA_TOOLS ?= $(HOME)/FPGA-Tools
+export PATH := $(FPGA_TOOLS)/sysroot/usr/local/bin:$(PATH)
+
+ifeq ($(TARGET),)
+	@echo "No TARGET specified"
+	exit 1
+endif
+
+.phony: all
+all:
+	$(SYNTH) -p "read_verilog $(VERILOG); \
+		     synth_gowin -family $(FAMILY_LOWER) -top $(TOP) -json $(TARGET).json"
+
+	$(PNR) --json $(TARGET).json	 		\
+	       --write $(TARGET).pnr.json 		\
+               --device $(DEVICE) 			\
+               --vopt family=$(FAMILY)-$(VERSION) 	\
+	       --vopt cst=$(CONSTRAINTS)
+
+	$(PACKER) -d $(FAMILY)-$(VERSION) 	\
+		  -o $(TARGET).fs 		\
+		  $(TARGET).pnr.json
