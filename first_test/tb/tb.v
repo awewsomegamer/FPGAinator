@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-module blink_tb;
+module tb;
    reg CLK;
    reg RST_N;
    wire [2:0] LED;
@@ -16,7 +16,7 @@ module blink_tb;
 
    initial begin
       $dumpfile("waveform.vcd");
-      $dumpvars(0, blink_tb);
+      $dumpvars(0, tb);
 
       RST_N = 0;
       #20;

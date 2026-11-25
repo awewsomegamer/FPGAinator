@@ -4,7 +4,7 @@ module top
 	(
 		input wire CLK_IN,
 		input wire RST_N,
-		output wire [2:0]LED
+		output wire [2:0] LED
 	);
 
 	parameter time1 = 25'd24_000_000;//24 Mhz
