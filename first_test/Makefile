@@ -29,7 +29,7 @@ export PATH := $(FPGA_TOOLS)/sysroot/usr/local/bin:$(FPGA_TOOLS)/bin:$(PATH)
 export VIRTUAL_ENV := $(FPGA_TOOLS)
 
 .phony: all
-all: $(FPGA_TOOLS) dirs
+all: dirs $(FPGA_TOOLS) lint
 ifeq ($(TARGET),)
 	@echo "No TARGET specified"
 	exit 1
@@ -96,5 +96,5 @@ $(BUILD):
 .phony: clean
 clean:
 	rm -rf $(BUILD)
-	rm waveform.vcd
+	rm -f waveform.vcd abc.history
 
