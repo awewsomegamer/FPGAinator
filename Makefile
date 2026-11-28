@@ -46,8 +46,10 @@ endif
 	$(PNR) --json   $(BUILD)/$(TARGET).json		\
 	       --write  $(BUILD)/$(TARGET).pnr.json 	\
                --device $(DEVICE) 			\
+	       --placed-svg $(BUILD)/$(TARGET)_placed.svg \
+	       --routed-svg $(BUILD)/$(TARGET)_routed.svg \
                --vopt family=$(FAMILY)-$(VERSION) 	\
-	       --vopt cst=$(CONSTRAINTS) > $(BUILD)/pnr.log
+	       --vopt cst=$(CONSTRAINTS) > $(BUILD)/pnr.log \
 
 	$(PACKER) -d $(FAMILY)-$(VERSION) 		\
 		  -o $(BUILD)/$(TARGET).fs 		\
@@ -74,7 +76,7 @@ $(FPGA_TOOLS):
 		git clone https://github.com/YosysHQ/nextpnr && \
 		cd nextpnr && \
 		mkdir -p build && cd build && \
-		cmake .. -DARCH="himbaechel" -DHIMBAECHEL_UARCH="gowin" && \
+		cmake .. -DARCH="himbaechel" -DHIMBAECHEL_UARCH="gowin" -DBUILD_GUI=ON && \
 		make -j$(nproc) && \
 		DESTDIR=$(FPGA_TOOLS)/sysroot make install
 
